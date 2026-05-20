@@ -199,7 +199,7 @@ class EventModel
                  FROM events e
                  LEFT JOIN registrations r ON r.event_id = e.id
                  GROUP BY e.id
-                 HAVING COUNT(r.id) / e.capacity >= 0.8
+                 HAVING registered / capacity >= 0.8
              ) AS sub'
         )->fetchColumn();
 
@@ -208,7 +208,7 @@ class EventModel
              FROM events e
              LEFT JOIN registrations r ON r.event_id = e.id
              GROUP BY e.id
-             ORDER BY COUNT(r.id) / e.capacity DESC
+             ORDER BY registered / capacity DESC
              LIMIT 3'
         )->fetchAll();
 

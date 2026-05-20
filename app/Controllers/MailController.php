@@ -100,9 +100,54 @@ class MailController extends Controller
      */
     public function sendCapacityAlert(array $event, int $registered, int $pct): void
     {
-        // Délègue au mailer d'alerte global de l'examen pour réutilisation et cohérence
-        require_once __DIR__ . '/../../mail/AlertMailer.php';
-        AlertMailer::sendCapacityAlert($this->db, $event);
+        // ── Vérification anti-doublon ────────────────────────
+        $stmt = $this->db->prepare('SELECT alert_sent FROM events WHERE id = :id');
+        $stmt->execute([':id' => $event['id']]);
+        $row = $stmt->fetch();
+
+        // Si le flag existe et est déjà positionné → on arrête
+        if ($row && !empty($row['alert_sent'])) {
+            return;
+        }
+
+        // ── Marquer comme envoyé AVANT l'envoi (optimiste) ──
+        // Si la colonne n'existe pas encore, cette requête échouera silencieusement
+        try {
+            $this->db->prepare('UPDATE events SET alert_sent = 1 WHERE id = :id')
+                     ->execute([':id' => $event['id']]);
+        } catch (PDOException $e) {
+            // La colonne alert_sent n'existe pas encore — pas bloquant
+        }
+
+        // ── Génération du rapport PDF ────────────────────────
+        $pdfController = new PdfController($this->db);
+        $reportPath    = $pdfController->generateReport($event['id']);
+
+        try {
+            $mail = $this->mailer();
+            $mail->addAddress($event['org_email']);
+            $mail->isHTML(true);
+            $mail->Subject = "⚠️ Alerte {$pct}% — {$event['title']}";
+
+            if ($reportPath && file_exists($reportPath)) {
+                $mail->addAttachment($reportPath, 'rapport_' . $event['id'] . '.pdf');
+            }
+
+            $mail->Body = "
+            <div style='font-family:sans-serif;max-width:560px;margin:auto'>
+              <div style='background:#fef3c7;border-left:4px solid #f59e0b;padding:20px;border-radius:8px'>
+                <h3 style='color:#b45309;margin:0 0 10px'>⚠️ Seuil de remplissage atteint</h3>
+                <p><strong>{$event['title']}</strong> est à <strong>{$pct}%</strong> de sa capacité.</p>
+                <p style='color:#78350f'>{$registered} / {$event['capacity']} inscrits</p>
+                <p style='color:#78350f;font-size:12px'>Le rapport détaillé est joint à cet email.</p>
+              </div>
+            </div>";
+
+            $mail->send();
+
+        } catch (MailException $e) {
+            error_log('MailController::sendCapacityAlert failed: ' . $e->getMessage());
+        }
     }
 
     /**

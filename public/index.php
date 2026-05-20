@@ -72,8 +72,11 @@ $router->post('/auth/logout',        'AuthController@logout');
 // Désinscription (lien unique par email)
 $router->get('/unsubscribe/:token',  'RegistrationController@unsubscribe');
 
-// Page principale (SPA — MVC views rendering)
-$router->get('/', 'EventController@index');
+// Page principale (SPA — sert le HTML de index.html)
+$router->get('/', function() {
+    readfile(BASE_PATH . '/index.html');
+    exit;
+});
 
 // ── Dispatch ──────────────────────────────────────────────────
 try {

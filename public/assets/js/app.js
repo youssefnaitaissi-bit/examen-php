@@ -1,6 +1,6 @@
 // ============================================================
 //  EventHub Pro — app.js
-//  Client-side interaction and rendering aligned with MVC framework.
+//  Remplace toutes les données mock par de vrais appels API
 // ============================================================
 
 let currentTab = 'all';
@@ -19,7 +19,7 @@ function showSection(id, btn) {
   if (id === 'dashboard') { startDash(); }
 }
 
-// ── LOAD EVENTS ─────────────────────────────────────────────
+// ── LOAD EVENTS — vrai fetch vers api/events.php ────────────
 async function loadEvents() {
   const kw  = document.getElementById('search-input').value.toLowerCase();
   const cat = document.getElementById('filter-cat').value;
@@ -28,7 +28,7 @@ async function loadEvents() {
   showSkeletons();
 
   try {
-    const res = await fetch('api/events', {
+    const res = await fetch('api/events.php', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ kw, cat, pl, tab: currentTab }),
@@ -44,11 +44,11 @@ async function loadEvents() {
 
   } catch (err) {
     document.getElementById('events-grid').innerHTML = `
-      <div style="grid-column: 1 / -1; text-align: center; padding: 60px 24px;">
-        <div style="font-size: 3rem; margin-bottom: 16px;">⚠️</div>
-        <p class="font-display" style="font-weight: 700; color: var(--text-muted);">Impossible de charger les événements</p>
-        <p style="color: var(--text-muted); font-size: 0.85rem; margin-top: 8px;">${err.message}</p>
-        <button onclick="loadEvents()" class="btn btn-primary" style="margin-top: 20px;">
+      <div class="col-span-3 text-center py-16">
+        <div class="text-5xl mb-4">⚠️</div>
+        <p class="font-display font-bold text-slate-600">Impossible de charger les événements</p>
+        <p class="text-slate-400 text-sm mt-2">${err.message}</p>
+        <button onclick="loadEvents()" class="mt-4 px-4 py-2 rounded-xl text-sm font-display font-bold text-white" style="background:#2563eb">
           Réessayer
         </button>
       </div>`;
@@ -64,80 +64,70 @@ function filterTab(tab, el) {
 
 // ── RENDER CARDS ────────────────────────────────────────────
 const CAT_STYLE = {
-  tech:     { bg: 'rgba(59, 130, 246, 0.1)', tx: '#60a5fa' },
-  design:   { bg: 'rgba(139, 92, 246, 0.1)', tx: '#a78bfa' },
-  business: { bg: 'rgba(245, 158, 11, 0.1)', tx: '#fbbf24' },
-  science:  { bg: 'rgba(239, 68, 68, 0.1)', tx: '#f87171' },
+  tech:     { bg: '#dbeafe', tx: '#1d4ed8' },
+  design:   { bg: '#ede9fe', tx: '#6d28d9' },
+  business: { bg: '#fef3c7', tx: '#b45309' },
+  science:  { bg: '#dcfce7', tx: '#15803d' },
 };
 
 function renderCards(list) {
   const grid = document.getElementById('events-grid');
   if (!list || !list.length) {
-    grid.innerHTML = `
-      <div style="grid-column: 1 / -1; text-align: center; padding: 60px 24px;">
-        <div style="font-size: 3rem; margin-bottom: 16px;">🔍</div>
-        <p class="font-display" style="font-weight: 700; color: var(--text-muted);">Aucun événement trouvé</p>
-        <p style="color: var(--text-muted); font-size: 0.85rem; margin-top: 8px;">Modifiez vos filtres ou effectuez une nouvelle recherche</p>
-      </div>`;
+    grid.innerHTML = `<div class="col-span-3 text-center py-16">
+      <div class="text-5xl mb-4">🔍</div>
+      <p class="font-display font-bold text-slate-600">Aucun événement trouvé</p>
+      <p class="text-slate-400 text-sm mt-2">Modifiez vos filtres</p></div>`;
     return;
   }
-  
   grid.innerHTML = list.map(e => {
     const pct  = Math.round(e.reg / e.cap * 100);
     const full = e.reg >= e.cap;
     const warn = pct >= 80 && !full;
-    const bar  = full ? '#ef4444' : warn ? '#f59e0b' : e.color;
-    const cs   = CAT_STYLE[e.cat] || { bg: 'rgba(255, 255, 255, 0.05)', tx: '#94a3b8' };
-    const d    = new Date(e.date).toLocaleDateString('fr-FR', {
-      weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'
-    });
+    const bar  = full ? '#dc2626' : warn ? '#f59e0b' : e.color;
+    const cs   = CAT_STYLE[e.cat] || { bg: '#f1f5f9', tx: '#334155' };
+    const d    = new Date(e.date).toLocaleDateString('fr-FR',
+      { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
     const remaining = e.cap - e.reg;
-    
     return `
-    <div class="event-card" data-id="${e.id}">
-      <div class="event-card-header-bar" style="background:${e.color}"></div>
-      <div class="event-card-body">
-        <div class="event-tags">
-          <span class="badge" style="background:${cs.bg}; color:${cs.tx}">${e.cat}</span>
+    <div class="event-card bg-white rounded-2xl border border-slate-200 overflow-hidden flex flex-col shadow-sm" data-id="${e.id}">
+      <div class="h-2" style="background:${e.color}"></div>
+      <div class="p-5 flex flex-col flex-1">
+        <div class="flex items-start gap-2 mb-3 flex-wrap">
+          <span class="badge" style="background:${cs.bg};color:${cs.tx}">${e.cat}</span>
           ${full
-            ? '<span class="badge" style="background:rgba(239,68,68,0.1); color:#ef4444">Complet</span>'
+            ? '<span class="badge" style="background:#fee2e2;color:#dc2626">Complet</span>'
             : warn
-              ? '<span class="badge" style="background:rgba(245,158,11,0.1); color:#f59e0b">🔥 Quasi plein</span>'
+              ? '<span class="badge" style="background:#fef3c7;color:#b45309">🔥 Quasi plein</span>'
               : ''}
         </div>
-        <h3 class="event-title">${e.title}</h3>
-        <div class="event-meta">
-          <div class="meta-item">
-            <svg class="meta-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
-            <span>${d}</span>
-          </div>
-          <div class="meta-item">
-            <svg class="meta-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                d="M17.657 16.657L13.414 20.9a2 2 0 01-2.828 0l-4.243-4.243a8 8 0 1111.314 0z"/></svg>
-            <span>${e.loc}</span>
-          </div>
-        </div>
-        <p class="event-desc">${e.desc}</p>
-        
-        <div class="capacity-container">
-          <div class="capacity-info">
-            <span style="color: var(--text-muted)">Capacité</span>
+        <h3 class="font-display font-bold text-base text-slate-900 mb-1 leading-snug">${e.title}</h3>
+        <p class="text-xs text-slate-500 mb-1 flex items-center gap-1">
+          <svg class="w-3 h-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>${d}
+        </p>
+        <p class="text-xs text-slate-500 mb-3 flex items-center gap-1">
+          <svg class="w-3 h-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M17.657 16.657L13.414 20.9a2 2 0 01-2.828 0l-4.243-4.243a8 8 0 1111.314 0z"/></svg>${e.loc}
+        </p>
+        <p class="text-xs text-slate-600 leading-relaxed flex-1">${e.desc}</p>
+        <div class="mt-4">
+          <div class="flex justify-between text-xs font-display font-bold mb-1">
+            <span class="text-slate-500">Capacité</span>
             <span style="color:${bar}" id="pl-${e.id}">${e.reg} / ${e.cap}</span>
           </div>
           <div class="cap-bar">
-            <div class="cap-bar-fill" id="bar-${e.id}" style="width:${pct}%; background:${bar}"></div>
+            <div class="cap-bar-fill" id="bar-${e.id}" style="width:${pct}%;background:${bar}"></div>
           </div>
-          ${!full ? `<p class="capacity-remaining">${remaining} place${remaining > 1 ? 's' : ''} restante${remaining > 1 ? 's' : ''}</p>` : ''}
+          ${!full ? `<p class="text-xs text-slate-400 mt-1">${remaining} place${remaining > 1 ? 's' : ''} restante${remaining > 1 ? 's' : ''}</p>` : ''}
         </div>
-        
         <button
           ${full ? 'disabled' : `onclick="openReg(${e.id}, ${JSON.stringify(e).replace(/"/g, '&quot;')})"`}
           id="btn-${e.id}"
-          class="btn btn-accent btn-full btn-loader"
-          style="margin-top: 20px; background:${full ? 'rgba(255,255,255,0.05)' : e.color}; color:${full ? 'var(--text-muted)' : 'var(--bg-deep)'}; border: ${full ? '1px solid var(--border-glass)' : 'none'}">
+          class="mt-4 w-full py-2.5 rounded-xl font-display font-bold text-xs text-white tracking-wide transition
+            ${full ? 'opacity-40 cursor-not-allowed' : 'hover:opacity-90'}"
+          style="background:${full ? '#94a3b8' : e.color}">
           ${full ? 'Complet' : "S'inscrire →"}
         </button>
       </div>
@@ -157,7 +147,7 @@ function openReg(id, eventObj) {
     + ' · ' + selected.loc;
   document.getElementById('m-places').textContent = `${rem} place${rem > 1 ? 's' : ''} restante${rem > 1 ? 's' : ''}`;
   document.getElementById('m-bar').style.width      = pct + '%';
-  document.getElementById('m-bar').style.background = pct >= 80 ? '#f59e0b' : '#3b82f6';
+  document.getElementById('m-bar').style.background = pct >= 80 ? '#f59e0b' : '#2563eb';
   document.getElementById('r-name').value  = '';
   document.getElementById('r-email').value = '';
   document.getElementById('modal-reg').classList.remove('hidden');
@@ -168,7 +158,7 @@ function closeReg() {
   selected = null;
 }
 
-// ── SUBMIT INSCRIPTION ───────────────────────────────────────
+// ── SUBMIT INSCRIPTION — POST réel vers events/register.php ──
 async function submitReg() {
   const name  = document.getElementById('r-name').value.trim();
   const email = document.getElementById('r-email').value.trim();
@@ -178,7 +168,7 @@ async function submitReg() {
   setLoad('btn-reg', 'lbl-reg', 'spn-reg', true, 'Inscription…');
 
   try {
-    const res = await fetch('events/register', {
+    const res = await fetch('events/register.php', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ eventId: selected.id, name, email }),
@@ -205,9 +195,8 @@ async function submitReg() {
     if (newReg >= cap && btnEl) {
       btnEl.disabled = true;
       btnEl.textContent = 'Complet';
-      btnEl.style.background = 'rgba(255,255,255,0.05)';
-      btnEl.style.color = 'var(--text-muted)';
-      btnEl.style.border = '1px solid var(--border-glass)';
+      btnEl.style.background = '#94a3b8';
+      btnEl.classList.add('opacity-40', 'cursor-not-allowed');
       toast(`🎉 ${selected.title} est maintenant complet !`, 'info');
     }
     if (pct >= 80 && pct < 100) {
@@ -215,7 +204,7 @@ async function submitReg() {
     }
 
     closeReg();
-    toast('Inscription réussie ! Votre ticket PDF a été envoyé par email.', 'success');
+    toast('Inscription réussie ! Votre ticket PDF sera envoyé par email.', 'success');
 
   } catch (err) {
     toast('Erreur réseau, veuillez réessayer.', 'error');
@@ -224,7 +213,7 @@ async function submitReg() {
   setLoad('btn-reg', 'lbl-reg', 'spn-reg', false, "S'inscrire & recevoir le ticket PDF");
 }
 
-// ── CREATE ───────────────────────────────────────────────────
+// ── CREATE — POST réel vers events/create.php ───────────────
 async function submitCreate() {
   const title = document.getElementById('f-title').value.trim();
   const desc  = document.getElementById('f-desc').value.trim();
@@ -242,7 +231,7 @@ async function submitCreate() {
   setLoad('btn-create', 'lbl-create', 'spn-create', true, 'Création…');
 
   try {
-    const res = await fetch('api/events/create', {
+    const res = await fetch('events/create.php', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ title, description: desc, date, location: lieu, capacity: parseInt(cap), category: cat, org_email: email }),
@@ -266,7 +255,7 @@ async function submitCreate() {
   setLoad('btn-create', 'lbl-create', 'spn-create', false, "Créer l'événement");
 }
 
-// ── DASHBOARD ────────────────────────────────────────────────
+// ── DASHBOARD — fetch api/stats.php toutes les 30s ──────────
 function startDash() {
   fetchStats();
   if (dashTimer) clearInterval(dashTimer);
@@ -277,30 +266,29 @@ async function fetchStats() {
   if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
 
   try {
-    const res = await fetch('api/stats');
+    const res = await fetch('api/stats.php');
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const json = await res.json();
     if (!json.success) throw new Error(json.message);
 
     anim('d-total', json.total);
     anim('d-new',   json.new24);
-    anim('h-new24', json.new24);
     document.getElementById('d-taux').textContent  = json.taux + '%';
     document.getElementById('d-alert').textContent = json.alerts;
 
     // Top 3
+    const CAT = CAT_STYLE;
     document.getElementById('top-list').innerHTML = (json.top3 || []).map((e, i) => {
-      const bar = e.pct >= 100 ? '#ef4444' : e.pct >= 80 ? '#f59e0b' : '#3b82f6';
-      const badgeBg = e.pct >= 100 ? 'rgba(239,68,68,0.1)' : e.pct >= 80 ? 'rgba(245,158,11,0.1)' : 'rgba(59,130,246,0.1)';
-      const badgeTx = e.pct >= 100 ? '#ef4444' : e.pct >= 80 ? '#f59e0b' : '#60a5fa';
-      return `
-      <div class="top-item">
-        <span class="top-index">0${i + 1}</span>
-        <div class="top-item-content">
-          <p class="top-item-title">${e.title}</p>
-          <div class="cap-bar"><div class="cap-bar-fill" style="width:${e.pct}%; background:${bar}"></div></div>
+      const bar = e.pct >= 100 ? '#dc2626' : e.pct >= 80 ? '#f59e0b' : '#2563eb';
+      const badgeBg = e.pct >= 100 ? '#fee2e2' : e.pct >= 80 ? '#fef3c7' : '#dbeafe';
+      const badgeTx = e.pct >= 100 ? '#dc2626' : e.pct >= 80 ? '#b45309' : '#1d4ed8';
+      return `<div class="flex items-center gap-4 p-3 rounded-xl bg-slate-50">
+        <span class="font-display font-black text-2xl text-slate-200">0${i + 1}</span>
+        <div class="flex-1">
+          <p class="font-display font-bold text-sm text-slate-900 mb-1">${e.title}</p>
+          <div class="cap-bar"><div class="cap-bar-fill" style="width:${e.pct}%;background:${bar}"></div></div>
         </div>
-        <span class="badge" style="background:${badgeBg}; color:${badgeTx}">${e.pct}%</span>
+        <span class="badge font-display" style="background:${badgeBg};color:${badgeTx}">${e.pct}%</span>
       </div>`;
     }).join('');
 
@@ -312,6 +300,7 @@ async function fetchStats() {
     document.getElementById('last-update').textContent = 'Mis à jour à ' + json.updatedAt;
 
   } catch (err) {
+    // Si erreur → réessayer après 10s SANS casser l'interface
     document.getElementById('last-update').textContent = 'Erreur — nouvel essai dans 10s';
     retryTimer = setTimeout(fetchStats, 10000);
   }
@@ -323,10 +312,13 @@ function updateHero(events) {
   const total     = events.length;
   const inscrits  = events.reduce((s, e) => s + e.reg, 0);
   const complets  = events.filter(e => e.reg >= e.cap).length;
-  
+  const now       = Date.now();
+  const oneDayAgo = now - 86400000;
+  // Pour "nouvelles 24h" on ne peut pas savoir sans API dédiée — on affiche complets comme proxy
   anim('h-total',    total);
   anim('h-inscrits', inscrits);
   anim('h-complets', complets);
+  // h-new24 : chiffre issu de stats si disponible
 }
 
 // ── DEBOUNCE SEARCH ──────────────────────────────────────────
@@ -335,14 +327,14 @@ function debounceSearch() {
   debTimer = setTimeout(loadEvents, 400);
 }
 
-// ── LOGIN ────────────────────────────────────────────────────
+// ── LOGIN — POST vers auth/login.php ────────────────────────
 async function doLogin() {
-  const email = document.getElementById('login-email').value.trim();
-  const pass  = document.getElementById('login-password').value.trim();
+  const email = document.querySelector('#modal-login input[type=email]').value.trim();
+  const pass  = document.querySelector('#modal-login input[type=password]').value.trim();
   if (!email || !pass) { toast('Remplissez email et mot de passe', 'error'); return; }
 
   try {
-    const res  = await fetch('auth/login', {
+    const res  = await fetch('auth/login.php', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email, password: pass }),
@@ -356,6 +348,7 @@ async function doLogin() {
   }
 }
 
+// Remplacer fakeLogin par doLogin
 function fakeLogin() { doLogin(); }
 
 function openLogin() { document.getElementById('modal-login').classList.remove('hidden'); }
@@ -363,16 +356,13 @@ function openLogin() { document.getElementById('modal-login').classList.remove('
 // ── UTILS ────────────────────────────────────────────────────
 function showSkeletons() {
   document.getElementById('events-grid').innerHTML = Array(3).fill(`
-    <div class="event-card">
-      <div class="skeleton skeleton-bar-top"></div>
-      <div class="event-card-body">
-        <div class="skeleton" style="height:14px; width:60px; margin-bottom:12px;"></div>
-        <div class="skeleton" style="height:24px; width:80%; margin-bottom:12px;"></div>
-        <div class="skeleton" style="height:14px; width:40%; margin-bottom:8px;"></div>
-        <div class="skeleton" style="height:14px; width:50%; margin-bottom:18px;"></div>
-        <div class="skeleton" style="height:60px; width:100%; margin-bottom:24px;"></div>
-        <div class="skeleton" style="height:40px; width:100%;"></div>
-      </div>
+    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+      <div class="skeleton h-2 w-full mb-4 -mx-5 -mt-5" style="width:calc(100%+40px);border-radius:0"></div>
+      <div class="skeleton h-5 w-3/4 mb-2 mt-2"></div>
+      <div class="skeleton h-3 w-1/2 mb-1"></div>
+      <div class="skeleton h-3 w-2/3 mb-4"></div>
+      <div class="skeleton h-2 w-full mb-4"></div>
+      <div class="skeleton h-9 w-28 rounded-xl"></div>
     </div>`).join('');
 }
 
@@ -383,7 +373,7 @@ function toast(msg, type = 'info') {
   t.textContent = msg;
   c.appendChild(t);
   setTimeout(() => {
-    t.style.cssText = 'opacity:0; transform:translateX(120%); transition:all .3s';
+    t.style.cssText = 'opacity:0;transform:translateX(120%);transition:all .3s';
     setTimeout(() => t.remove(), 300);
   }, 3500);
 }
@@ -404,10 +394,11 @@ function anim(id, target) {
   }, 20);
 }
 
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
 // ── INIT ─────────────────────────────────────────────────────
 document.addEventListener('DOMContentLoaded', () => {
   loadEvents();
-  fetchStats();
 
   document.getElementById('modal-reg').addEventListener('click',
     e => { if (e.target === e.currentTarget) closeReg(); });

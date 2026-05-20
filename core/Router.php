@@ -50,35 +50,8 @@ class Router
      */
     public function dispatch(): void
     {
-        if (php_sapi_name() === 'cli') {
-            return;
-        }
-        $uri    = strtok($_SERVER['REQUEST_URI'] ?? '/', '?'); // ignorer query string
-        $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
-
-        // Gérer les installations dans des sous-dossiers (ex: /eventhub2%20-%20Copy/ ou /eventhub2%20-%20Copy/public/)
-        $scriptName = $_SERVER['SCRIPT_NAME'] ?? '';
-        $basePath = dirname($scriptName); // ex: /eventhub2 - Copy/public
-        
-        // Si le chemin se termine par /public, on prend la version parente aussi pour tolérer les deux accès
-        $basePathParent = dirname($basePath); // ex: /eventhub2 - Copy
-        
-        // On décode l'URI pour gérer les espaces encodés (%20)
-        $uriDecoded = rawurldecode($uri);
-        
-        // On nettoie l'URI en retirant les préfixes de sous-dossiers
-        if ($basePath !== '/' && $basePath !== '\\' && strpos($uriDecoded, $basePath) === 0) {
-            $uriDecoded = substr($uriDecoded, strlen($basePath));
-        } elseif ($basePathParent !== '/' && $basePathParent !== '\\' && strpos($uriDecoded, $basePathParent) === 0) {
-            $uriDecoded = substr($uriDecoded, strlen($basePathParent));
-        }
-        
-        // S'assurer que l'URI commence par /
-        if ($uriDecoded === '' || $uriDecoded[0] !== '/') {
-            $uriDecoded = '/' . $uriDecoded;
-        }
-        
-        $uri = $uriDecoded;
+        $uri    = strtok($_SERVER['REQUEST_URI'], '?'); // ignorer query string
+        $method = $_SERVER['REQUEST_METHOD'];
 
         // Gérer les requêtes OPTIONS (CORS preflight)
         if ($method === 'OPTIONS') {

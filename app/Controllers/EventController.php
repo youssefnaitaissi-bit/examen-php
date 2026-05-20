@@ -20,16 +20,6 @@ class EventController extends Controller
         $this->eventModel = new EventModel($this->db);
     }
 
-    // ── GET / — Page principale (SPA) ─────────────────────────
-    public function index(array $params = []): void
-    {
-        $this->render('layouts/header', ['title' => 'EventHub Pro — Gestion d\'Événements']);
-        $this->render('events/index');
-        $this->render('dashboard/index');
-        $this->render('events/create');
-        $this->render('layouts/footer');
-    }
-
     // ── GET /api/events — Liste / Recherche ───────────────────
     /**
      * Endpoint AJAX : retourne la liste filtrée des événements.

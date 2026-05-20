@@ -36,10 +36,9 @@ class RegistrationModel
         // Génère une référence unique non-devinable (16 chars hex majuscules)
         $ticketRef = strtoupper(bin2hex(random_bytes(8)));
 
-        // On insère à la fois dans ticket_ref et token pour la compatibilité avec toutes les requêtes du projet
         $stmt = $this->db->prepare(
-            'INSERT INTO registrations (event_id, name, email, ticket_ref, token)
-             VALUES (:eid, :name, :email, :ref, :ref)'
+            'INSERT INTO registrations (event_id, name, email, ticket_ref)
+             VALUES (:eid, :name, :email, :ref)'
         );
         $stmt->execute([
             ':eid'   => $eventId,
@@ -69,9 +68,9 @@ class RegistrationModel
     public function findByRef(string $ref): ?array
     {
         $stmt = $this->db->prepare(
-            'SELECT * FROM registrations WHERE ticket_ref = :ref OR token = :token LIMIT 1'
+            'SELECT * FROM registrations WHERE ticket_ref = :ref LIMIT 1'
         );
-        $stmt->execute([':ref' => $ref, ':token' => $ref]);
+        $stmt->execute([':ref' => $ref]);
         $row = $stmt->fetch();
         return $row ?: null;
     }

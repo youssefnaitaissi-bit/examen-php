@@ -12,30 +12,6 @@
 //  pour le dessin vectoriel requis en Partie 3.
 // ============================================================
 
-require_once dirname(__DIR__, 2) . '/vendor/autoload.php';
-
-// Custom TCPDF subclass to support custom footer callbacks
-if (!class_exists('CustomTCPDF')) {
-    class CustomTCPDF extends TCPDF
-    {
-        private $footerCallback;
-
-        public function setFooterCallback(callable $callback)
-        {
-            $this->footerCallback = $callback;
-        }
-
-        public function Footer()
-        {
-            if ($this->footerCallback) {
-                call_user_func($this->footerCallback, $this);
-            } else {
-                parent::Footer();
-            }
-        }
-    }
-}
-
 class PdfController extends Controller
 {
     private EventModel        $eventModel;
@@ -65,7 +41,7 @@ class PdfController extends Controller
         string $email,
         string $ref
     ): string {
-        $pdf = new CustomTCPDF('L', 'mm', [210, 99], true, 'UTF-8');
+        $pdf = new TCPDF('L', 'mm', [210, 99], true, 'UTF-8');
         $pdf->SetCreator('EventHub Pro MVC');
         $pdf->SetAuthor('EventHub Pro — ENSA Marrakech');
         $pdf->SetTitle('Ticket — ' . $event['title']);
@@ -152,7 +128,7 @@ class PdfController extends Controller
         $pdf->Cell(210, 5, 'EventHub Pro — MVP Examen PHP · ENSA Marrakech · Université Cadi Ayyad', 0, 0, 'C');
 
         // ── Sauvegarde ───────────────────────────────────────
-        $dir = dirname(__DIR__, 2) . '/public/tickets/';
+        $dir = dirname(__DIR__, 2) . '/tickets/';
         if (!is_dir($dir)) {
             mkdir($dir, 0755, true);
         }
@@ -179,7 +155,7 @@ class PdfController extends Controller
         $registrations = $this->regModel->findByEvent($eventId);
         $byDay         = $this->eventModel->getRegistrationsByDay($eventId);
 
-        $pdf = new CustomTCPDF('P', 'mm', 'A4', true, 'UTF-8');
+        $pdf = new TCPDF('P', 'mm', 'A4', true, 'UTF-8');
         $pdf->SetCreator('EventHub Pro MVC');
         $pdf->SetAuthor('EventHub Pro');
         $pdf->SetTitle('Rapport — ' . $event['title']);
@@ -377,7 +353,7 @@ class PdfController extends Controller
         }
 
         // ── Sauvegarde ───────────────────────────────────────
-        $dir = dirname(__DIR__, 2) . '/public/pdf/samples/';
+        $dir = dirname(__DIR__, 2) . '/pdf/samples/';
         if (!is_dir($dir)) {
             mkdir($dir, 0755, true);
         }
