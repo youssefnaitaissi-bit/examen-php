@@ -1,0 +1,17 @@
+# ============================================================
+#  EventHub Pro — Réécriture d'URL vers le Front Controller
+#  public/.htaccess
+#
+#  Toutes les requêtes sont redirigées vers public/index.php
+#  sauf les fichiers statiques (CSS, JS, images).
+# ============================================================
+
+Options -Indexes
+RewriteEngine On
+
+# Ne pas réécrire les vrais fichiers/dossiers existants
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+
+# Réécrire tout vers le Front Controller
+RewriteRule ^ index.php [QSA,L]
